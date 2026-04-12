@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, File, UploadFile, Form
+from fastapi import FastAPI, HTTPException, File, UploadFile, Form, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -44,6 +44,7 @@ class FeedbackSubmit(BaseModel):
 
 @app.post("/api/complaints")
 async def file_complaint(
+    request: Request,
     description: str = Form(...),
     student_name: str = Form("Anonymous"),
     image: Optional[UploadFile] = File(None)
@@ -53,7 +54,8 @@ async def file_complaint(
         save_path = os.path.join(uploads_dir, image.filename)
         with open(save_path, "wb") as f:
             shutil.copyfileobj(image.file, f)
-        photo_url = f"http://127.0.0.1:8000/uploads/{image.filename}"
+        base_url = str(request.base_url).rstrip("/")
+        photo_url = f"{base_url}/uploads/{image.filename}"
 
     result = ai_engine.classify_issue(description)
     
